@@ -31,14 +31,15 @@
 	</propertyCategory>
 	<propertyCategory resourceKey="category.emailConnections"
 		resourceBundle="EmailService" weight="650"  group="messages">
+            <property resourceKey="smtp.connectionPool" inputType="switch" weight="0" defaultValue="true" nonSystem="true"   visibilityDependsOn="smtp.enabled" visibilityDependsValue="true"/>
 			<property resourceKey="smtp.connectionPoolSize" inputType="integer"
-						weight="0" defaultValue="1" minValue="1" maxValue="999"  visibilityDependsOn="smtp.enabled" visibilityDependsValue="true"/>
+						weight="50" defaultValue="1" minValue="1" maxValue="999"  visibilityDependsOn="smtp.connectionPool" visibilityDependsValue="true"/>
 			<property resourceKey="smtp.connectionPoolMaxSize" inputType="integer"
-						weight="100" defaultValue="10" minValue="1" maxValue="999"  visibilityDependsOn="smtp.enabled" visibilityDependsValue="true"/>
+						weight="100" defaultValue="10" minValue="1" maxValue="999"  visibilityDependsOn="smtp.connectionPool" visibilityDependsValue="true"/>
 			<property resourceKey="smtp.connectionPoolExpiry" inputType="integer"
-						weight="200" defaultValue="360" minValue="0" maxValue="99999"  visibilityDependsOn="smtp.enabled" visibilityDependsValue="true"/>
+						weight="200" defaultValue="360" minValue="0" maxValue="99999"  visibilityDependsOn="smtp.connectionPool" visibilityDependsValue="true"/>
 			<property resourceKey="smtp.connectionPoolWaitTime" inputType="integer"
-						weight="400" defaultValue="360" minValue="0" maxValue="99999"  visibilityDependsOn="smtp.enabled" visibilityDependsValue="true"/>
+						weight="400" defaultValue="360" minValue="0" maxValue="99999"  visibilityDependsOn="smtp.connectionPool" visibilityDependsValue="true"/>
 	</propertyCategory>
 	<propertyCategory resourceKey="category.emailExtra"
 		resourceBundle="EmailService" weight="700"  group="messages">

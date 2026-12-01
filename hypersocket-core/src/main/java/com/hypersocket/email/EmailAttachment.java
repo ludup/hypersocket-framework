@@ -5,7 +5,7 @@ import java.io.OutputStream;
 
 import javax.activation.DataSource;
 
-public abstract class EmailAttachment implements DataSource {
+public abstract class EmailAttachment implements DataSource, jakarta.activation.DataSource {
 
 	private String filename;
 	private String contentType;

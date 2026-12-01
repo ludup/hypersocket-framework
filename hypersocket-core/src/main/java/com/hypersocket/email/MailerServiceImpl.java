@@ -8,8 +8,8 @@ import java.util.Properties;
 import org.apache.commons.lang3.StringUtils;
 import org.simplejavamail.api.mailer.Mailer;
 import org.simplejavamail.api.mailer.config.TransportStrategy;
-import org.simplejavamail.internal.modules.ModuleLoader;
 import org.simplejavamail.mailer.MailerBuilder;
+import org.simplejavamail.mailer.internal.MailerRegularBuilderImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +35,7 @@ public class MailerServiceImpl implements MailerService {
 	public final static String SMTP_FROM_NAME = "smtp.fromName";
 	public final static String SMTP_REPLY_ADDRESS = "smtp.replyAddress";
 	public final static String SMTP_REPLY_NAME = "smtp.replyName";
-	public final static String SMTP_CONNECTION_POOL = "";
+	public final static String SMTP_CONNECTION_POOL = "smtp.connectionPool";
 	private static final String SMTP_CONNECTION_POOL_WAIT_TIME = "smtp.connectionPoolWaitTime";
 	private static final String SMTP_CONNECTION_POOL_SIZE = "smtp.connectionPoolSize";
 	private static final String SMTP_CONNECTION_POOL_EXPIRY = "smtp.connectionPoolExpiry";
@@ -84,47 +84,36 @@ public class MailerServiceImpl implements MailerService {
 	
 	private Mailer createMailer(Realm realm) {
 		
-		if (!ModuleLoader.batchModuleAvailable()) {
-			log.error("SMTP connection pool is NOT ACTIVE: Simple Java Mail Batch module is unavailable, realm={}",
-					realm.getName());
-			throw new IllegalStateException("Simple Java Mail SMTP connection pool is unavailable");
-		}
-		
-		ModuleLoader.loadBatchModule();
-		
-		
-		Mailer mail;
 		Properties props = new Properties();
 		props.setProperty("mail.smtp.ssl.trust", "*");
 		
+		MailerRegularBuilderImpl bldr;
+		
 		if(StringUtils.isNotBlank(getSMTPValue(realm, SMTP_USERNAME))) {
-			mail = MailerBuilder.withSMTPServer(getSMTPValue(realm, SMTP_HOST), getSMTPIntValue(realm, SMTP_PORT))
+			bldr = MailerBuilder.withSMTPServer(getSMTPValue(realm, SMTP_HOST), getSMTPIntValue(realm, SMTP_PORT))
 				.withSMTPServerUsername(getSMTPValue(realm, SMTP_USERNAME))
 				.withSMTPServerPassword(getSMTPDecryptedValue(realm, SMTP_PASSWORD))
 				.withTransportStrategy(TransportStrategy.values()[getSMTPIntValue(realm, SMTP_PROTOCOL)])
-				.withConnectionPoolClaimTimeoutMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_WAIT_TIME) * 1000)
-				.withConnectionPoolCoreSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_SIZE))
-				.withConnectionPoolExpireAfterMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_EXPIRY) * 1000)
-				.withConnectionPoolMaxSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_MAX_SIZE))
 				.withProperties(props)
 			    .trustingAllHosts(true)
-				.withSessionTimeout(getSMTPIntValue(realm, SMTP_SESSION_TIMEOUT) * 1000)
-				.buildMailer();
+				.withSessionTimeout(getSMTPIntValue(realm, SMTP_SESSION_TIMEOUT) * 1000);
 		} else {
-			mail = MailerBuilder.withSMTPServer(getSMTPValue(realm, SMTP_HOST), getSMTPIntValue(realm, SMTP_PORT))
+			bldr = MailerBuilder.withSMTPServer(getSMTPValue(realm, SMTP_HOST), getSMTPIntValue(realm, SMTP_PORT))
 					.withTransportStrategy(TransportStrategy.values()[getSMTPIntValue(realm, SMTP_PROTOCOL)])
-					.withConnectionPoolClaimTimeoutMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_WAIT_TIME) * 1000)
-					.withConnectionPoolCoreSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_SIZE))
-					.withConnectionPoolExpireAfterMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_EXPIRY) * 1000)
-					.withConnectionPoolMaxSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_MAX_SIZE))
 					.withProperties(props)
 				    .trustingAllHosts(true)
-					.withSessionTimeout(getSMTPIntValue(realm, SMTP_SESSION_TIMEOUT) * 1000)
-					.buildMailer();
+					.withSessionTimeout(getSMTPIntValue(realm, SMTP_SESSION_TIMEOUT) * 1000);
+		}
+		
+		if(configurationService.getBooleanValue(realm, SMTP_CONNECTION_POOL)) {
+			bldr.withConnectionPoolClaimTimeoutMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_WAIT_TIME) * 1000)
+				.withConnectionPoolCoreSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_SIZE))
+				.withConnectionPoolExpireAfterMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_EXPIRY) * 1000)
+				.withConnectionPoolMaxSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_MAX_SIZE));
 		}
 		
 
-		return mail;
+		return bldr.buildMailer();
 	}
 	
 	@Override

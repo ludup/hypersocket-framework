@@ -18,6 +18,7 @@ import org.jsoup.Jsoup;
 import org.simplejavamail.MailException;
 import org.simplejavamail.api.mailer.Mailer;
 import org.simplejavamail.email.EmailBuilder;
+import org.simplejavamail.recipient.RecipientBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -424,7 +425,7 @@ public class EmailNotificationServiceImpl extends AbstractAuthenticatedServiceIm
 					mailerService.getSMTPValue(builder.realm(), MailerServiceImpl.SMTP_REPLY_ADDRESS));
 		}
 
-		email.to(r.getName(), r.getAddress());
+		email.withRecipients(new RecipientBuilder().withAddressAndFixedNameOrProvided(r.getAddress(), r.getName()).build());
 
 		email.withSubject(subject.equals("") ? "<No Subject>" : subject);
 
