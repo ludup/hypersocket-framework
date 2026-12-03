@@ -28,6 +28,21 @@ public interface I18NService {
 
 	Locale getLocale(String locale);
 
+	/**
+	 * Validates the supplied locale against the set of supported locales.
+	 * Returns the normalised {@link Locale} when the locale is supported, or
+	 * {@code null} when the locale is not supported. This allows callers to
+	 * reject arbitrary/unsupported values (for example file names used by
+	 * vulnerability scanners) instead of silently falling back to the default
+	 * locale.
+	 *
+	 * @param locale
+	 *            the locale to validate (for example {@code "nl-NL"})
+	 * @return the normalised supported {@link Locale}, or {@code null} if the
+	 *         locale is not supported
+	 */
+	Locale checkSupportedLocale(String locale);
+
 	List<Locale> getSupportedLocales();
 
 	Map<String, Map<String, Message>> getTranslatableMessages();

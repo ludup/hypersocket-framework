@@ -106,6 +106,33 @@ public class I18NServiceImpl implements I18NService {
 		}
 		return result;
 	}
+
+	@Override
+	public Locale checkSupportedLocale(String locale) {
+		if(StringUtils.isBlank(locale)) {
+			return null;
+		}
+		Locale result;
+		try {
+			result = Locale.forLanguageTag(locale.trim());
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+		if(result==null || result.equals(Locale.ROOT)) {
+			return null;
+		}
+		/* Supported locales are stored as language-only codes (e.g. "nl"),
+		 * but callers may pass a full tag (e.g. "nl-NL"). The result is
+		 * compared against the supported locales by language so that real
+		 * locales are accepted while garbage such as ".msmtprc" (which
+		 * normalises to the empty/ROOT locale) is rejected. */
+		for(Locale supported : supportedLocales) {
+			if(supported.getLanguage().equalsIgnoreCase(result.getLanguage())) {
+				return supported;
+			}
+		}
+		return null;
+	}
 	
 	@Override
 	public String getResource(String resourceKey) {

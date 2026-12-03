@@ -101,9 +101,16 @@ public class I18NController extends AuthenticatedController {
 	@AuthenticatedContext(anonymous = true)
 	public Map<String,String> getResourcesWithGroupAndLocale(WebRequest webRequest, HttpServletRequest request, HttpServletResponse response,
 			@PathVariable("locale") String locale, @PathVariable("group") String group) throws IOException, AccessDeniedException {
-		
+
 		if(webRequest.checkNotModified(i18nService.getLastUpdate())) {
 			response.sendError(HttpServletResponse.SC_NOT_MODIFIED);
+			return null;
+		}
+		/* Reject unsupported locales (e.g. file names such as .msmtprc or
+		 * config.json) so the default translation map is never served for them
+		 * and vulnerability scanners don't mistake it for a real file. */
+		if(i18nService.checkSupportedLocale(locale)==null) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			return null;
 		}
 		var results = i18nService.getResourceMap(i18nService.getLocale(locale), I18NGroup.fromTitle(group));
