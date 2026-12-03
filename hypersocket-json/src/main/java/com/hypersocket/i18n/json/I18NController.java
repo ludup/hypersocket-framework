@@ -24,13 +24,11 @@ import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.WebRequest;
 
 import com.fasterxml.jackson.core.JsonGenerationException;
@@ -87,7 +85,6 @@ public class I18NController extends AuthenticatedController {
 	
 	@RequestMapping(value="i18n/{locale}", method = RequestMethod.GET, produces = {"application/json"})
 	@ResponseBody
-	@ResponseStatus(value=HttpStatus.OK)
 	@Cacheable
 	@AuthenticatedContext(anonymous = true)
 	public Map<String,String> getResources(WebRequest webRequest, HttpServletRequest request, HttpServletResponse response, @PathVariable String locale) throws IOException, AccessDeniedException {
@@ -97,7 +94,6 @@ public class I18NController extends AuthenticatedController {
 	
 	@RequestMapping(value="i18n/locale/{locale}/group/{group}", method = RequestMethod.GET, produces = {"application/json"})
 	@ResponseBody
-	@ResponseStatus(value=HttpStatus.OK)
 	@AuthenticatedContext(anonymous = true)
 	public Map<String,String> getResourcesWithGroupAndLocale(WebRequest webRequest, HttpServletRequest request, HttpServletResponse response,
 			@PathVariable("locale") String locale, @PathVariable("group") String group) throws IOException, AccessDeniedException {
