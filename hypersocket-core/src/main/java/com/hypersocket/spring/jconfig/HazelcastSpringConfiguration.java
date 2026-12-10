@@ -30,6 +30,7 @@ import com.hazelcast.config.AwsConfig;
 import com.hazelcast.config.Config;
 import com.hazelcast.config.EvictionPolicy;
 import com.hazelcast.config.GroupConfig;
+import com.hazelcast.config.InterfacesConfig;
 import com.hazelcast.config.JoinConfig;
 import com.hazelcast.config.MapConfig;
 import com.hazelcast.config.MaxSizeConfig;
@@ -96,6 +97,23 @@ public class HazelcastSpringConfiguration {
 	NetworkConfig networkConfig(JoinConfig joinConfig,
 			@Qualifier("hazelcastProperties") Properties hazelcastProperties) {
 		NetworkConfig networkConfig = new NetworkConfig();
+
+		// Default to loopback binding; ha.hazelcast.interfaces may override with
+		// other interfaces (comma-separated).
+		String interfaces = hazelcastProperties.getProperty("ha.hazelcast.interfaces");
+		if (StringUtils.isBlank(interfaces)) {
+			interfaces = "127.0.0.1";
+			log.info("No ha.hazelcast.interfaces set, defaulting Hazelcast to bind to {}.", interfaces);
+		} else {
+			log.info("Binding Hazelcast to interface(s): {}.", interfaces);
+		}
+		InterfacesConfig interfaceConfig = new InterfacesConfig().setEnabled(true);
+		for (String iface : interfaces.split(",")) {
+			if (StringUtils.isNotBlank(iface)) {
+				interfaceConfig.addInterface(iface.trim());
+			}
+		}
+		networkConfig.setInterfaces(interfaceConfig);
 
 		String port = hazelcastProperties.getProperty("ha.hazelcast.port");
 		if (StringUtils.isNotEmpty(port) && NumberUtils.isCreatable(port)) {
