@@ -14,8 +14,9 @@ public class TextProcessorTest extends AbstractTest {
 		TextProcessor tp = new TextProcessor();
 		tp.setEvaluateScripts(true);
 		tp.addVariable("var1", "val1");
-		Assert.assertEquals("This is a bit of script Some value val1",
-				tp.process("This is a bit of script $(script)'Some value ' + attributes.var1$(/script)"));
+		String result = tp.process("This is a bit of script $(expr)'Some value ' + #attributes['var1']$(/expr)");
+		Assert.assertEquals("This is a bit of script Some value val1", result);
+		Assert.assertFalse("Script tag must be evaluated", result.contains("$(expr"));
 	}
 
 	@Test
@@ -23,8 +24,9 @@ public class TextProcessorTest extends AbstractTest {
 		TextProcessor tp = new TextProcessor();
 		tp.setEvaluateScripts(true);
 		tp.addBindings("bnd", "val1");
-		Assert.assertEquals("This is a bit of script Some value val1",
-				tp.process("This is a bit of script $(script)'Some value ' + bnd$(/script)"));
+		String result = tp.process("This is a bit of script $(expr)'Some value ' + #bnd$(/expr)");
+		Assert.assertEquals("This is a bit of script Some value val1", result);
+		Assert.assertFalse("Script tag must be evaluated", result.contains("$(expr"));
 	}
 
 	@Test(expected = RuntimeException.class)
@@ -33,8 +35,9 @@ public class TextProcessorTest extends AbstractTest {
 		tp.setCaptureScriptErrors(false);
 		tp.setEvaluateScripts(true);
 		File tf = File.createTempFile("tff", ".tmp");
-		Assert.assertEquals(tf.lastModified(), Long
-				.parseLong(tp.process("$(script)new java.io.File('" + tf.getPath() + "').lastModified()$(/script)")));
+		String processed = tp.process("$(expr)new java.io.File('" + tf.getPath() + "').lastModified()$(/expr)");
+		Assert.assertFalse("Script tag must be evaluated", processed.contains("$(expr"));
+		Assert.assertEquals(tf.lastModified(), Long.parseLong(processed));
 	}
 
 	@Test

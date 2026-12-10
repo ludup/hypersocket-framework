@@ -38,7 +38,7 @@
 		<dependency>
 			<artifactId>jackson-databind</artifactId>
 			<groupId>com.fasterxml.jackson.core</groupId>
-			<version>2.8.7</version>
+			<version>${jackson.version}</version>
 		</dependency>
 
 		<dependency>
@@ -80,13 +80,14 @@
 				</dependencies>
 				
 				<configuration>
+					<!-- Spring 4.3 cglib proxies need java.lang opened to unnamed modules on JDK 16+ -->
+					<argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
 					<includes>
 						<include>com/hypersocket/tests/json/**/*.java</include>
 					</includes>
 					<excludes>
 						<exclude>**/AbstractPermissionsTest*</exclude>
 						<exclude>**/AbstractCertificateTest*</exclude>
-						
 					</excludes>
 					<forkMode>always</forkMode>
 				</configuration>
