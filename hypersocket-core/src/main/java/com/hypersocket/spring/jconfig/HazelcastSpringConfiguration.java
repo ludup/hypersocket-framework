@@ -65,7 +65,15 @@ public class HazelcastSpringConfiguration {
 		config.setNetworkConfig(networkConfig);
 		config.setProperty("hazelcast.logging.type", "log4j2");
 		
-		config.setProperty("hazelcast.version.check.enabled", "false");
+		// Disable Hazelcast phone home (version checks). The old
+		// hazelcast.version.check.enabled property logs a deprecation warning in 3.7+.
+		config.setProperty("hazelcast.phone.home.enabled", "false");
+		
+		if (StringUtils.isBlank(hazelcastProperties.getProperty("ha.hazelcast.interfaces"))) {
+			// Without explicit interfaces, restrict Hazelcast to strict bind on the
+			// picked (loopback) address instead of wildcard binding all interfaces.
+			config.setProperty("hazelcast.socket.server.bind.any", "false");
+		}
 
 		if(Boolean.getBoolean("hypersocket.development")) {
 			config.setProperty("hazelcast.operation.thread.count", "4");
