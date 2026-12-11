@@ -28,13 +28,12 @@ import org.springframework.core.io.FileSystemResource;
 import com.hazelcast.cache.HazelcastCachingProvider;
 import com.hazelcast.config.AwsConfig;
 import com.hazelcast.config.Config;
+import com.hazelcast.config.EvictionConfig;
 import com.hazelcast.config.EvictionPolicy;
-import com.hazelcast.config.GroupConfig;
 import com.hazelcast.config.InterfacesConfig;
 import com.hazelcast.config.JoinConfig;
 import com.hazelcast.config.MapConfig;
-import com.hazelcast.config.MaxSizeConfig;
-import com.hazelcast.config.MaxSizeConfig.MaxSizePolicy;
+import com.hazelcast.config.MaxSizePolicy;
 import com.hazelcast.config.MulticastConfig;
 import com.hazelcast.config.NetworkConfig;
 import com.hazelcast.config.TcpIpConfig;
@@ -59,8 +58,10 @@ public class HazelcastSpringConfiguration {
 	Config config(NetworkConfig networkConfig, @Qualifier("hazelcastProperties") Properties hazelcastProperties) {
 		Config config = new Config();
 		
-		GroupConfig groupConfig = new GroupConfig(hazelcastProperties.getProperty("ha.hazelcast.group", "hypersocket"));
-		config.setGroupConfig(groupConfig);
+		// Hazelcast 4.x removed GroupConfig and merged it into cluster-name.
+		// The group name is now part of the cluster identifier; joining members
+		// must have the same cluster-name.
+		config.setClusterName(hazelcastProperties.getProperty("ha.hazelcast.group", "hypersocket"));
 		config.setInstanceName(applicationContext.getId());
 		config.setNetworkConfig(networkConfig);
 		config.setProperty("hazelcast.logging.type", "log4j2");
@@ -87,10 +88,15 @@ public class HazelcastSpringConfiguration {
 		mapConfig.setBackupCount(1);
 		mapConfig.setTimeToLiveSeconds(3600);
 		mapConfig.setMaxIdleSeconds(600);
-		mapConfig.setEvictionPolicy(EvictionPolicy.LRU);
-		mapConfig.setMaxSizeConfig(
-				new MaxSizeConfig(Integer.parseInt(System.getProperty("performance.maxSynchronizeCacheSize", "32")),
-						MaxSizePolicy.PER_NODE));
+		
+		// Hazelcast 4.x consolidated MaxSizeConfig, eviction policy, and size policy
+		// into EvictionConfig. Use the builder pattern.
+		EvictionConfig evictionConfig = new EvictionConfig()
+				.setSize(Integer.parseInt(System.getProperty("performance.maxSynchronizeCacheSize", "32")))
+				.setMaxSizePolicy(MaxSizePolicy.PER_NODE)
+				.setEvictionPolicy(EvictionPolicy.LRU);
+		mapConfig.setEvictionConfig(evictionConfig);
+		
 		config.addMapConfig(mapConfig);
 
 		return config;
@@ -158,7 +164,19 @@ public class HazelcastSpringConfiguration {
 
 	@Bean(destroyMethod = "stop")
 	RegionFactory regionFactory(HazelcastInstance instance) {
-		HazelcastCacheRegionFactory cacheRegionFactory = new HazelcastCacheRegionFactory(instance);
+		HazelcastCacheRegionFactory cacheRegionFactory = new HazelcastCacheRegionFactory();
+		// hazelcast-hibernate5 2.x has no (HazelcastInstance) constructor; expose the
+		// instance via reflection so the plugin does not spin up a second instance.
+		// Hibernate calls start() later, which uses this when set.
+		try {
+			java.lang.reflect.Field instanceField = com.hazelcast.hibernate.AbstractHazelcastCacheRegionFactory.class
+					.getDeclaredField("instance");
+			instanceField.setAccessible(true);
+			instanceField.set(cacheRegionFactory, instance);
+		} catch (NoSuchFieldException | IllegalAccessException e) {
+			throw new IllegalStateException(
+					"Unable to wire HazelcastInstance into HazelcastCacheRegionFactory", e);
+		}
 		return cacheRegionFactory;
 	}
 
