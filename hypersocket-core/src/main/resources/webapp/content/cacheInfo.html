@@ -25,6 +25,9 @@
 		var today = new Date();
 		var yesterday = (function (d) {d.setDate(d.getDate() - 1); return d})(new Date);
 		var fileDate = new Date(value);
+		if (isNaN(fileDate.getTime())) {
+			return getResource("cache.never.text");
+		}
 		var todayStr = today.format('yyyy-mm-dd');
 		var yesterdayStr = yesterday.format('yyyy-mm-dd');
 		var fileStr = fileDate.format('yyyy-mm-dd');

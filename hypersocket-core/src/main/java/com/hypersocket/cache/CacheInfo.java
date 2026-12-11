@@ -41,10 +41,16 @@ public class CacheInfo {
 		missPercentage = (float)(Math.round((double)cache.getLocalCacheStatistics().getCacheMissPercentage() * 100d) / 100d);
 		puts  = cache.getLocalCacheStatistics().getCachePuts();
 		removals  = cache.getLocalCacheStatistics().getCacheRemovals();
-		creationTime  = new Date(cache.getLocalCacheStatistics().getCreationTime());
-		lastAccessTime  = new Date(cache.getLocalCacheStatistics().getLastAccessTime());
-		lastUpdateTime  = new Date(cache.getLocalCacheStatistics().getLastUpdateTime());
+		// Hazelcast 5.x reports 0 for timestamp-backed statistics that have not
+		// been populated through this path; emit null ("never") instead of epoch 0.
+		creationTime  = toNullableDate(cache.getLocalCacheStatistics().getCreationTime());
+		lastAccessTime  = toNullableDate(cache.getLocalCacheStatistics().getLastAccessTime());
+		lastUpdateTime  = toNullableDate(cache.getLocalCacheStatistics().getLastUpdateTime());
 		entryCount  = cache.getLocalCacheStatistics().getOwnedEntryCount();
+	}
+
+	private static Date toNullableDate(long millis) {
+		return millis > 0 ? new Date(millis) : null;
 	}
 
 	public long getSize() {

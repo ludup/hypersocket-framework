@@ -71,8 +71,10 @@ public class CacheServiceImpl implements CacheService {
 		Cache<K, V> cache = cacheManager.getCache(name,key,value);
 		if(cache == null) {
 			cache = cacheManager.createCache(name, config);
-			caches.put(name, new CacheRegistration(name, key, value, (ICache<?, ?>) cache));
 		}
+		// Register on retrieve as well as create: caches created externally (or on
+		// another node) must still be discoverable/deletable from the UI.
+		caches.putIfAbsent(name, new CacheRegistration(name, key, value, (ICache<?, ?>) cache));
 		return cache;
 	}
 

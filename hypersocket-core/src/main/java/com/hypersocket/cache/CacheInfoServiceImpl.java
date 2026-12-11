@@ -17,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.hazelcast.cache.ICache;
 import com.hypersocket.auth.AbstractAuthenticatedServiceImpl;
 import com.hypersocket.i18n.I18NService;
 import com.hypersocket.permissions.AccessDeniedException;
@@ -32,21 +31,6 @@ import com.hypersocket.tables.Sort;
 @Service
 public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl implements CacheInfoService {
 
-	class CacheRegistration {
-		ICache<?,?> cache;
-		Class<?> keyClass;
-		String name;
-		Class<?> valueClass;
-		
-		CacheRegistration(String name, Class<?> keyClass, Class<?> valueClass, ICache<?,?> cache) {
-			super();
-			this.name = name;
-			this.keyClass = keyClass;
-			this.valueClass = valueClass;
-			this.cache = cache;
-		}
-	}
-	
 	static class CachePropertyTemplate extends AbstractPropertyTemplate {
 		private CacheInfo resource;
 
@@ -92,7 +76,20 @@ public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl imple
 		if (!permissionService.hasAdministrativePermission(getCurrentPrincipal())) {
 			assertPermission(SystemPermission.SYSTEM);
 		}
-		cacheService.getCaches().get(resource.getId()).getCache().clear();
+
+		// Clear through the cache manager so the removal is visible cluster-wide;
+		// fall back to clearing the registered proxy if the lookup misses.
+		final var cache = cacheService.<String, String>getCacheIfExists(resource.getId(), String.class, String.class);
+		if (cache != null) {
+			cache.clear();
+			return;
+		}
+		var registration = cacheService.getCaches().get(resource.getId());
+		if (registration != null) {
+			registration.getCache().clear();
+			return;
+		}
+		throw new IllegalStateException("Cache not found: " + resource.getId());
 	}
 
 	@Override
@@ -249,6 +246,9 @@ public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl imple
 					} else if (s.getColumn() == CacheInfoColumns.SIZE) {
 						v1 = o1.getSize();
 						v2 = o2.getSize();
+					} else if (s.getColumn() == CacheInfoColumns.LASTACCESSTIME) {
+						v1 = o1.getLastAccessTime();
+						v2 = o2.getLastAccessTime();
 					}
 					if (v1 == null && v2 != null)
 						i = -1;
