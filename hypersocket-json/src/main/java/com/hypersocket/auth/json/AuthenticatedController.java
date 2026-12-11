@@ -249,7 +249,7 @@ public class AuthenticatedController implements Elevatable {
 			log.error("Caught internal error", ex);
 		}
 		
-		if(ex instanceof IllegalStateException) {
+		if(ex instanceof IllegalStateException && ex.getCause() != null) {
 			ex = ex.getCause();
 		}
 		

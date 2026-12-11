@@ -1,7 +1,7 @@
 package com.hypersocket.cache;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import javax.cache.Cache;
@@ -26,7 +26,7 @@ public class CacheServiceImpl implements CacheService {
 	@Autowired
 	private CacheManager cacheManager;
 	
-	private Map<String, CacheRegistration> caches = new LinkedHashMap<>();
+	private Map<String, CacheRegistration> caches = new ConcurrentHashMap<>();
 	
 	@Override
 	public <K,V> Cache<K, V> getCacheIfExists(String name, Class<K> key, Class<V> value){
