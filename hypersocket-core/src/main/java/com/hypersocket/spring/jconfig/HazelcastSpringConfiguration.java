@@ -27,6 +27,7 @@ import org.springframework.core.io.FileSystemResource;
 
 import com.hazelcast.cache.HazelcastCachingProvider;
 import com.hazelcast.config.AwsConfig;
+import com.hazelcast.config.CacheSimpleConfig;
 import com.hazelcast.config.Config;
 import com.hazelcast.config.EvictionConfig;
 import com.hazelcast.config.EvictionPolicy;
@@ -98,6 +99,18 @@ public class HazelcastSpringConfiguration {
 		mapConfig.setEvictionConfig(evictionConfig);
 		
 		config.addMapConfig(mapConfig);
+
+		// Enable cache statistics for all caches. When the server-side cache
+		// config has statisticsEnabled == false (the Hazelcast default), the
+		// 5.x cache proxy returns an empty statistics object and the System
+		// Configuration -> Caches page shows "Never" for last access even
+		// while hit counts rise. Config.findCacheConfig falls back to the
+		// cache config named "default" when no name-pattern matches, and the
+		// JSR-107 HazelcastCacheManagerConfigurationProvider applies the same
+		// fallback, so registering one config covers caches created through
+		// both the native API and the JSR-107 provider used by hypersocket.
+		config.addCacheConfig(new CacheSimpleConfig("default")
+				.setStatisticsEnabled(true));
 
 		return config;
 	}
