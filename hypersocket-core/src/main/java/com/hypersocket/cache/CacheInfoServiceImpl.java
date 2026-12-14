@@ -7,7 +7,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.annotation.PostConstruct;
@@ -64,9 +64,12 @@ public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl imple
 
 	static Logger log = LoggerFactory.getLogger(CacheInfoServiceImpl.class);
 
-	// Cache names that repeatedly fail with a closed proxy; skipped silently
-	// until they operate successfully again or the server restarts.
-	private final Set<String> closedCaches = ConcurrentHashMap.newKeySet();
+	// Cache names that failed the listing with a closed proxy. Skipped in the
+	// listing for a short cool-down so a broken proxy doesn't fail the whole
+	// page, but retried afterwards so the entry reappears once the cache is
+	// recreated with a working proxy elsewhere.
+	private final Map<String, Long> closedCaches = new ConcurrentHashMap<>();
+	private static final long CLOSED_RETRY_NANOS = 60L * 1_000_000_000L;
 
 	@Autowired
 	private CacheService cacheService;
@@ -204,8 +207,10 @@ public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl imple
 		}
 		var r = new ArrayList<CacheInfo>();
 		for (var en : cacheService.getCaches().entrySet()) {
-			if (closedCaches.contains(en.getKey()))
+			Long closedAt = closedCaches.get(en.getKey());
+			if (closedAt != null && System.nanoTime() - closedAt < CLOSED_RETRY_NANOS)
 				continue;
+			closedCaches.remove(en.getKey());
 			try {
 				r.add(new CacheInfo(en.getValue().getCache()));
 			} catch (IllegalStateException e) {
@@ -213,7 +218,7 @@ public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl imple
 				// destroyed elsewhere (e.g. I18NService.destroyCache) or the
 				// cache manager is shutting down. Skip it instead of failing
 				// the whole listing.
-				closedCaches.add(en.getKey());
+				closedCaches.put(en.getKey(), System.nanoTime());
 				log.warn("Skipping closed cache: {}", en.getKey());
 			}
 		}

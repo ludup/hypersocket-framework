@@ -15,6 +15,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 import org.hibernate.cache.spi.RegionFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -116,8 +117,28 @@ public class HazelcastSpringConfiguration {
 	}
 
 	@Bean(name = "hazelcastInstance", destroyMethod = "shutdown")
-	HazelcastInstance hazelcast(Config config) {
-		return Hazelcast.newHazelcastInstance(config);
+	HazelcastInstance hazelcast(
+			Config config,
+			ObjectProvider<com.hypersocket.cache.CacheService> cacheServiceProvider) {
+		// ObjectProvider is resolved lazily inside the listener callbacks to
+		// avoid a CacheManager -> hazelcastInstance bean-creation cycle.
+		HazelcastInstance instance = Hazelcast.newHazelcastInstance(config);
+		// Emit cluster-wide distributedObjectCreated/Destroyed events so
+		// services (e.g. CacheServiceImpl) can keep their local registrations
+		// in sync with caches created/destroyed remotely or by other
+		// components (e.g. I18NService.destroyCache).
+		instance.addDistributedObjectListener(new com.hazelcast.core.DistributedObjectListener() {
+			@Override
+			public void distributedObjectCreated(com.hazelcast.core.DistributedObjectEvent event) {
+				cacheServiceProvider.getObject().onDistributedObjectEvent(event);
+			}
+
+			@Override
+			public void distributedObjectDestroyed(com.hazelcast.core.DistributedObjectEvent event) {
+				cacheServiceProvider.getObject().onDistributedObjectEvent(event);
+			}
+		});
+		return instance;
 	}
 
 	@Bean
