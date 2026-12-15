@@ -34,7 +34,6 @@ import java.util.Map;
 import javax.annotation.PostConstruct;
 
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.bouncycastle.asn1.x500.AttributeTypeAndValue;
 import org.bouncycastle.asn1.x500.RDN;
@@ -399,14 +398,14 @@ public class CertificateResourceServiceImpl extends
 		try {
 
 			if (caStream != null) {
-				X509Certificate[] ca = ArrayUtils.add(X509CertificateUtils
-						.loadCertificateChainFromPEM(caStream), X509CertificateUtils
-						.loadCertificateFromPEM(certStream));
-				ArrayUtils.reverse(ca);
-				
+				X509Certificate cert = X509CertificateUtils
+						.loadCertificateFromPEM(certStream);
+				X509Certificate[] ca = X509CertificateUtils.validateChain(
+						X509CertificateUtils.loadCertificateChainFromPEM(caStream), cert);
+
 				return X509CertificateUtils.createKeystore(X509CertificateUtils
 						.loadKeyPairFromPEM(keyStream, keyPassphrase),
-						 ca,
+						ca,
 						alias, keystorePassphrase);
 			} else {
 				return X509CertificateUtils.createKeystore(X509CertificateUtils
@@ -530,7 +529,8 @@ public class CertificateResourceServiceImpl extends
 			
 			if(bundle!=null) {
 				ca = X509CertificateUtils.loadCertificateChainFromPEM(bundle);
-				X509CertificateUtils.validateChain(ca, cert);
+				X509Certificate[] ordered = X509CertificateUtils.validateChain(ca, cert);
+				ca = Arrays.copyOfRange(ordered, 1, ordered.length);
 			}
 			
 			KeyPair pair = loadKeyPair(resource);
@@ -666,7 +666,8 @@ public class CertificateResourceServiceImpl extends
 		if(bundle!=null) {
 			ca = X509CertificateUtils
 					.loadCertificateChainFromPEM(bundle);
-			X509CertificateUtils.validateChain(ca, cert);
+			X509Certificate[] ordered = X509CertificateUtils.validateChain(ca, cert);
+			ca = Arrays.copyOfRange(ordered, 1, ordered.length);
 		}
 		
 		KeyPair pair = X509CertificateUtils.loadKeyPairFromPEM(key, 
@@ -827,7 +828,8 @@ public class CertificateResourceServiceImpl extends
 
 					Certificate[] rootAndInters = bundle
 							.toArray(new Certificate[0]);
-					X509CertificateUtils.validateChain(rootAndInters, cert);
+					X509Certificate[] ordered = X509CertificateUtils.validateChain(rootAndInters, cert);
+					rootAndInters = Arrays.copyOfRange(ordered, 1, ordered.length);
 
 					if (!pair.getPublic().equals(cert.getPublicKey())) {
 						throw new MismatchedCertificateException();

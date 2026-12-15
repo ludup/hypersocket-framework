@@ -10,6 +10,7 @@ import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -328,18 +329,15 @@ public class CertificateResourceController extends ResourceController {
 
 			CertificateResource resource = resourceService.getResourceById(id);
 
-			List<X509Certificate> certChain = new ArrayList<X509Certificate>();
-			X509Certificate[] arr = X509CertificateUtils.loadCertificateChainFromPEM(
+			X509Certificate certificate = X509CertificateUtils.loadCertificateFromPEM(
 					new ByteArrayInputStream(resource.getCertificate().getBytes("UTF-8")));
-			for (X509Certificate cert : arr) {
-				certChain.add(cert);
-			}
+			List<X509Certificate> certChain = new ArrayList<X509Certificate>();
 			if (StringUtils.isNotEmpty(resource.getBundle())) {
-				arr = X509CertificateUtils.loadCertificateChainFromPEM(
+				X509Certificate[] bundle = X509CertificateUtils.loadCertificateChainFromPEM(
 						new ByteArrayInputStream(resource.getBundle().getBytes("UTF-8")));
-				for (X509Certificate cert : arr) {
-					certChain.add(cert);
-				}
+				certChain.addAll(Arrays.asList(X509CertificateUtils.validateChain(bundle, certificate)));
+			} else {
+				certChain.add(certificate);
 			}
 
 			KeyStore keystore = X509CertificateUtils.createPKCS12Keystore(X509CertificateUtils.loadKeyPairFromPEM(

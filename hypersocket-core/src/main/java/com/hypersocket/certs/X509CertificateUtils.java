@@ -14,6 +14,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.math.BigInteger;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -27,8 +28,6 @@ import java.security.SecureRandom;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
-import java.security.cert.CertificateExpiredException;
-import java.security.cert.CertificateNotYetValidException;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.ECPrivateKey;
 import java.security.interfaces.RSAPrivateCrtKey;
@@ -111,12 +110,7 @@ public class X509CertificateUtils {
 			log.info("Validating certificate against certificate chain");
 		}
 
-		List<X509Certificate> certs = new ArrayList<X509Certificate>();
-
 		cert.checkValidity();
-
-		certs.add(cert);
-		X509Certificate lastCert = cert;
 
 		if (log.isInfoEnabled()) {
 			log.info("Certificate Subject: " + cert.getSubjectDN());
@@ -124,40 +118,52 @@ public class X509CertificateUtils {
 			log.info("Validating chain");
 		}
 
-		try {
-			for (Certificate cc : caRootAndInters) {
-
-				X509Certificate c = (X509Certificate) cc;
-				if (log.isInfoEnabled()) {
-					log.info("Checking validity of certificate "
-							+ c.getSubjectDN());
-					log.info("Issued By: " + c.getIssuerDN());
-				}
-
-				c.checkValidity();
-
-				if (log.isInfoEnabled()) {
-					log.info("Certificate is valid, verifying certificate is signed by next certificate in chain");
-				}
-
-				lastCert.verify(c.getPublicKey());
-
-				if (log.isInfoEnabled()) {
-					log.info("Certificate has been verified against next certificate in chain");
-				}
-				certs.add(c);
-				lastCert = c;
-			}
-
-			return certs.toArray(new X509Certificate[0]);
-		} catch (CertificateExpiredException e) {
-			throw e;
-		} catch (CertificateNotYetValidException e) {
-			throw e;
-		} catch (Exception e) {
-			throw new CertificateException(e);
+		List<X509Certificate> remaining = new ArrayList<X509Certificate>();
+		for (Certificate cc : caRootAndInters) {
+			X509Certificate c = (X509Certificate) cc;
+			c.checkValidity();
+			remaining.add(c);
 		}
 
+		List<X509Certificate> chain = new ArrayList<X509Certificate>();
+		chain.add(cert);
+		if (!appendIssuerChain(cert, remaining, chain)) {
+			throw new CertificateException(
+					"Failed to build an ordered certificate chain from the supplied certificates");
+		}
+
+		return chain.toArray(new X509Certificate[0]);
+	}
+
+	private static boolean appendIssuerChain(X509Certificate current,
+			List<X509Certificate> remaining, List<X509Certificate> chain) {
+		if (remaining.isEmpty()) {
+			return true;
+		}
+
+		for (int i = 0; i < remaining.size(); i++) {
+			X509Certificate candidate = remaining.get(i);
+			if (!current.getIssuerX500Principal().equals(
+					candidate.getSubjectX500Principal())) {
+				continue;
+			}
+
+			try {
+				current.verify(candidate.getPublicKey());
+			} catch (GeneralSecurityException e) {
+				continue;
+			}
+
+			remaining.remove(i);
+			chain.add(candidate);
+			if (appendIssuerChain(candidate, remaining, chain)) {
+				return true;
+			}
+			chain.remove(chain.size() - 1);
+			remaining.add(i, candidate);
+		}
+
+		return false;
 	}
 
 	public static X509Certificate[] loadCertificateChainFromPEM(
