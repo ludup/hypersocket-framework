@@ -22,6 +22,7 @@
 		if (!value) {
 			return getResource("cache.never.text");
 		}
+		value = parseInt(value, 10);
 		var today = new Date();
 		var yesterday = (function (d) {d.setDate(d.getDate() - 1); return d})(new Date);
 		var fileDate = new Date(value);

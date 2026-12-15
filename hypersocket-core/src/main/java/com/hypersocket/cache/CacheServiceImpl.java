@@ -33,7 +33,14 @@ public class CacheServiceImpl implements CacheService {
 	
 	@Override
 	public <K,V> Cache<K, V> getCacheIfExists(String name, Class<K> key, Class<V> value){
-		return cacheManager.getCache(name,key,value);
+		Cache<K, V> cache = cacheManager.getCache(name,key,value);
+		if(cache != null) {
+			CacheRegistration existing = caches.get(name);
+			if(existing == null || existing.isClosed()) {
+				caches.put(name, new CacheRegistration(name, key, value, (ICache<?, ?>) cache));
+			}
+		}
+		return cache;
 	}
 
 	@Override
@@ -114,13 +121,11 @@ public class CacheServiceImpl implements CacheService {
 			}
 		}
 		else if(com.hazelcast.core.DistributedObjectEvent.EventType.CREATED.equals(event.getEventType())) {
-			CacheRegistration registration = caches.get(cacheName);
-			if(registration != null) {
-				// Cache was recreated after a destroy: mark open again. The proxy
-				// itself will be swapped in on the next cache() call.
-				registration.setClosed(false);
-				log.info("Cache recreated: {}", cacheName);
-			}
+			// Do not reopen the registration here. It still points at the proxy
+			// that Hazelcast closed during destruction. cache() replaces that
+			// registration when the cache is next obtained; marking it open would
+			// prevent the isClosed() guard from performing that replacement.
+			log.info("Cache created: {}", cacheName);
 		}
 	}
 

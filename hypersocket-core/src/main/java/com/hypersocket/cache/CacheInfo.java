@@ -173,6 +173,14 @@ public class CacheInfo {
 		return id;
 	}
 
+	public String getName() {
+		return id;
+	}
+
+	public void setName(String name) {
+		id = name;
+	}
+
 	public boolean matches(String searchPattern, String searchColumn) {
 		if (StringUtils.isBlank(searchPattern))
 			return true;

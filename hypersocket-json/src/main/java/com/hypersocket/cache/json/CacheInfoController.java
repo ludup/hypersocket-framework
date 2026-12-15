@@ -121,6 +121,7 @@ public class CacheInfoController extends ResourceController {
 		return resourceService.getResourceById(id);
 	}
 
+	@AuthenticationRequired
 	@RequestMapping(value = "cacheInfo/cache/{id}", method = RequestMethod.DELETE, produces = { "application/json" })
 	@ResponseBody
 	@ResponseStatus(value = HttpStatus.OK)
