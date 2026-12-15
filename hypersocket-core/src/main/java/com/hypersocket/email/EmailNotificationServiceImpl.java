@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
 
 import javax.annotation.PostConstruct;
 
+import jakarta.mail.Message;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
 import org.jsoup.Jsoup;
@@ -425,7 +427,10 @@ public class EmailNotificationServiceImpl extends AbstractAuthenticatedServiceIm
 					mailerService.getSMTPValue(builder.realm(), MailerServiceImpl.SMTP_REPLY_ADDRESS));
 		}
 
-		email.withRecipients(new RecipientBuilder().withAddressAndFixedNameOrProvided(r.getAddress(), r.getName()).build());
+		email.withRecipients(new RecipientBuilder()
+				.withType(Message.RecipientType.TO)
+				.withAddressAndFixedNameOrProvided(r.getAddress(), r.getName())
+				.build());
 
 		email.withSubject(subject.equals("") ? "<No Subject>" : subject);
 
