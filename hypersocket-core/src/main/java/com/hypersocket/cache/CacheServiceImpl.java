@@ -36,7 +36,7 @@ public class CacheServiceImpl implements CacheService {
 		Cache<K, V> cache = cacheManager.getCache(name,key,value);
 		if(cache != null) {
 			CacheRegistration existing = caches.get(name);
-			if(existing == null || existing.isClosed()) {
+			if(existing == null || existing.isClosed() || existing.getCache() != cache) {
 				caches.put(name, new CacheRegistration(name, key, value, (ICache<?, ?>) cache));
 			}
 		}
@@ -95,7 +95,7 @@ public class CacheServiceImpl implements CacheService {
 		// the registration if it holds a stale (closed) proxy so callers and the
 		// UI pick up the fresh, working one.
 		CacheRegistration existing = caches.get(name);
-		if(existing == null || existing.isClosed()) {
+		if(existing == null || existing.isClosed() || existing.getCache() != cache) {
 			caches.put(name, new CacheRegistration(name, key, value, (ICache<?, ?>) cache));
 		}
 		return cache;
@@ -132,6 +132,15 @@ public class CacheServiceImpl implements CacheService {
 	@Override
 	public Map<String, CacheRegistration> getCaches() {
 		return caches;
+	}
+
+	@Override
+	public void clearCache(String name) {
+		CacheRegistration registration = caches.get(name);
+		if(registration == null) {
+			throw new IllegalStateException("Cache not found: " + name);
+		}
+		registration.getCache().clear();
 	}
 
 }

@@ -143,7 +143,7 @@ public class CacheInfoController extends ResourceController {
 			return new ResourceStatus<>(true, I18N.getResource(sessionUtils.getLocale(request),
 					CacheInfoService.RESOURCE_BUNDLE, "resource.deleted.info", preDeletedName));
 
-		} catch (IOException e) {
+		} catch (IOException | IllegalStateException e) {
 			return new ResourceStatus<CacheInfo>(false, e.getMessage());
 		}
 	}

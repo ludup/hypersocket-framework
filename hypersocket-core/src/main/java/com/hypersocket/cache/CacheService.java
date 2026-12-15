@@ -72,6 +72,8 @@ public interface CacheService {
 
 	Map<String, CacheRegistration> getCaches();
 
+	void clearCache(String name);
+
 	/**
 	 * Handle distributedObjectCreated/Destroyed events from Hazelcast so local
 	 * registrations track cache creation and destruction, wherever it happened

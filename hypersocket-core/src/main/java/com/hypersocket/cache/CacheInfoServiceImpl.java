@@ -86,19 +86,7 @@ public class CacheInfoServiceImpl extends AbstractAuthenticatedServiceImpl imple
 			assertPermission(SystemPermission.SYSTEM);
 		}
 
-		// Clear through the cache manager so the removal is visible cluster-wide;
-		// fall back to clearing the registered proxy if the lookup misses.
-		final var cache = cacheService.<String, String>getCacheIfExists(resource.getId(), String.class, String.class);
-		if (cache != null) {
-			cache.clear();
-			return;
-		}
-		var registration = cacheService.getCaches().get(resource.getId());
-		if (registration != null) {
-			registration.getCache().clear();
-			return;
-		}
-		throw new IllegalStateException("Cache not found: " + resource.getId());
+		cacheService.clearCache(resource.getId());
 	}
 
 	@Override
