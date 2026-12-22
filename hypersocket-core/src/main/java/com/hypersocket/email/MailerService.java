@@ -16,4 +16,6 @@ public interface MailerService {
 	String getSMTPDecryptedValue(Realm realm, String name);
 
 	void onConfigurationChange(ConfigurationValueChangedEvent evt);
+
+	void invalidateMailer(Realm realm, Mailer mailer);
 }

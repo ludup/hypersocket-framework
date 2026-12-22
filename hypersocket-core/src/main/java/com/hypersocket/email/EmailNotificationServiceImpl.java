@@ -512,6 +512,7 @@ public class EmailNotificationServiceImpl extends AbstractAuthenticatedServiceIm
 		} catch (MailException e) {
 			eventService.publishEvent(
 					new EmailEvent(this, e, builder.realm(), subject, plainText, r.getAddress(), builder.context()));
+			mailerService.invalidateMailer(builder.realm(), mail);
 			throw e;
 		}
 	}

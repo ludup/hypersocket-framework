@@ -32,8 +32,6 @@
 	<propertyCategory resourceKey="category.emailConnections"
 		resourceBundle="EmailService" weight="650"  group="messages">
             <property resourceKey="smtp.connectionPool" inputType="switch" weight="0" defaultValue="true"/>
-			<property resourceKey="smtp.connectionPoolSize" inputType="integer"
-						weight="50" defaultValue="1" minValue="1" maxValue="999"  visibilityDependsOn="smtp.connectionPool" visibilityDependsValue="true"/>
 			<property resourceKey="smtp.connectionPoolMaxSize" inputType="integer"
 						weight="100" defaultValue="10" minValue="1" maxValue="999"  visibilityDependsOn="smtp.connectionPool" visibilityDependsValue="true"/>
 			<property resourceKey="smtp.connectionPoolExpiry" inputType="integer"

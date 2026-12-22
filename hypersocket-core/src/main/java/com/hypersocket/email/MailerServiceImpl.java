@@ -1,10 +1,11 @@
 package com.hypersocket.email;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 
+import javax.annotation.PreDestroy;
 import org.apache.commons.lang3.StringUtils;
 import org.simplejavamail.api.mailer.Mailer;
 import org.simplejavamail.api.mailer.config.TransportStrategy;
@@ -37,11 +38,10 @@ public class MailerServiceImpl implements MailerService {
 	public final static String SMTP_REPLY_NAME = "smtp.replyName";
 	public final static String SMTP_CONNECTION_POOL = "smtp.connectionPool";
 	private static final String SMTP_CONNECTION_POOL_WAIT_TIME = "smtp.connectionPoolWaitTime";
-	private static final String SMTP_CONNECTION_POOL_SIZE = "smtp.connectionPoolSize";
 	private static final String SMTP_CONNECTION_POOL_EXPIRY = "smtp.connectionPoolExpiry";
 	private static final String SMTP_CONNECTION_POOL_MAX_SIZE = "smtp.connectionPoolMaxSize";
 	
-	Map<String,Mailer> cachedMailers = new HashMap<>();
+	private final Map<String, Mailer> cachedMailers = new ConcurrentHashMap<>();
 	
 	@Autowired
 	private ConfigurationService configurationService; 
@@ -54,14 +54,7 @@ public class MailerServiceImpl implements MailerService {
 	@Override
 	public Mailer getMailer(Realm realm) {
 		
-		Mailer mailer = cachedMailers.get(realm.getUuid());
-		if(Objects.nonNull(mailer)) {
-			return mailer;
-		}
-		
-		mailer = createMailer(realm);
-		cachedMailers.put(realm.getUuid(), mailer);
-		return mailer;
+		return cachedMailers.computeIfAbsent(realm.getUuid(), ignored -> createMailer(realm));
 	}
 	
 	@Override
@@ -73,11 +66,31 @@ public class MailerServiceImpl implements MailerService {
 				if(log.isInfoEnabled()) {
 					log.info("Resetting cached mailer because of SMTP configuration change");
 				}
-				Mailer mailer = cachedMailers.remove(evt.getCurrentRealm().getUuid());
-				if(Objects.nonNull(mailer)) {
-					mailer.shutdownConnectionPool();
-				}
+				shutdownAndRemove(evt.getCurrentRealm().getUuid(), null);
 			}
+		}
+	}
+
+	@Override
+	public void invalidateMailer(Realm realm, Mailer mailer) {
+		shutdownAndRemove(realm.getUuid(), mailer);
+	}
+
+	@PreDestroy
+	public void shutdown() {
+		cachedMailers.forEach((key, mailer) -> {
+			mailer.shutdownConnectionPool();
+			cachedMailers.remove(key, mailer);
+		});
+	}
+
+	private void shutdownAndRemove(String realmUuid, Mailer expectedMailer) {
+		Mailer mailer = Objects.isNull(expectedMailer)
+				? cachedMailers.remove(realmUuid)
+				: cachedMailers.remove(realmUuid, expectedMailer) ? expectedMailer : null;
+
+		if (Objects.nonNull(mailer)) {
+			mailer.shutdownConnectionPool();
 		}
 	}
 	
@@ -106,8 +119,9 @@ public class MailerServiceImpl implements MailerService {
 		}
 		
 		if(configurationService.getBooleanValue(realm, SMTP_CONNECTION_POOL)) {
+			// A non-zero core size makes the dependency retry failed eager allocations every 5ms.
 			bldr.withConnectionPoolClaimTimeoutMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_WAIT_TIME) * 1000)
-				.withConnectionPoolCoreSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_SIZE))
+				.withConnectionPoolCoreSize(0)
 				.withConnectionPoolExpireAfterMillis(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_EXPIRY) * 1000)
 				.withConnectionPoolMaxSize(getSMTPIntValue(realm, SMTP_CONNECTION_POOL_MAX_SIZE));
 		}
