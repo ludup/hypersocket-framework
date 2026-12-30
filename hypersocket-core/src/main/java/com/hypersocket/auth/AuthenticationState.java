@@ -370,8 +370,19 @@ public class AuthenticationState implements Serializable {
 	}
 
 	public void fakeCredentials(Principal fakePrincipal) {
+		fakeCredentials(fakePrincipal, null);
+	}
 
-		log.info("Creating fake principal {}. Last error mesg was {} which is of type {} and is key = {}", fakePrincipal, lastErrorMsg == null ? "Unknown" : lastErrorMsg, lastErrorType == null ? "Unknown" : lastErrorType, lastErrorIsResourceKey);
+	public void fakeCredentials(Principal fakePrincipal, AuthenticatorResult result) {
+
+		String module = currentIndex < modules.size() ? modules.get(currentIndex).getTemplate() : "<none>";
+		log.info("Using fake principal after {} in scheme {}, module {}. Client error was {} (type: {}, resource key: {})",
+				result == null ? "an unspecified identity failure" : result,
+				scheme == null ? "<none>" : scheme.getResourceKey(),
+				module,
+				lastErrorMsg == null ? "<not set>" : lastErrorMsg,
+				lastErrorType == null ? "<not set>" : lastErrorType,
+				lastErrorIsResourceKey);
 		
 		Objects.requireNonNull(fakePrincipal, "Fake principal cannot be null.");
 		

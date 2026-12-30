@@ -546,7 +546,7 @@ public class AuthenticationServiceImpl extends
 					case AUTHENTICATION_FAILURE_DISPLAY_ERROR: 
 					{
 						if (authenticator.isIdentityModule() && !authenticator.isSecretModule() && state.hasNextStep()) {
-							state.fakeCredentials(realmService.getFakePrincipal());
+							state.fakeCredentials(realmService.getFakePrincipal(), result);
 							state.nextModule();
 						} else {
 							eventService
@@ -557,7 +557,7 @@ public class AuthenticationServiceImpl extends
 					}
 					case AUTHENTICATION_FAILURE_INVALID_CREDENTIALS: {
 						 if (authenticator.isIdentityModule() && !authenticator.isSecretModule() && state.hasNextStep()) {
-							state.fakeCredentials(realmService.getFakePrincipal());
+							state.fakeCredentials(realmService.getFakePrincipal(), result);
 							state.nextModule();
 						} else {
 							state.setLastErrorMsg("error.genericLogonError");
@@ -576,7 +576,7 @@ public class AuthenticationServiceImpl extends
 							authenticator.authenticate(state, parameterMap);
 							authenticator = nextAuthenticator (state);
 						} else if (authenticator.isIdentityModule() && !authenticator.isSecretModule() && state.hasNextStep()) {
-							state.fakeCredentials(realmService.getFakePrincipal());
+							state.fakeCredentials(realmService.getFakePrincipal(), result);
 							state.nextModule();
 						} else {
 							state.setLastErrorMsg("error.genericLogonError");
@@ -591,7 +591,7 @@ public class AuthenticationServiceImpl extends
 					case AUTHENTICATION_FAILURE_INVALID_REALM: {
 	
 						if (authenticator.isIdentityModule() && !authenticator.isSecretModule() && state.hasNextStep()) {
-							state.fakeCredentials(realmService.getFakePrincipal());
+							state.fakeCredentials(realmService.getFakePrincipal(), result);
 							state.nextModule();
 						} else {
 							state.setLastErrorMsg("error.genericLogonError");
